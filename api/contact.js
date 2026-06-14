@@ -139,10 +139,13 @@ export default async function handler(req, res) {
     return res.status(413).json({ error: "Submission too large." });
   }
 
-  // Rate limit by IP
-  const ip = (req.headers["x-forwarded-for"] || "")
+  // Rate limit by IP. Prefer Vercel's platform-set x-real-ip (not client-spoofable);
+  // fall back to the leftmost x-forwarded-for only if x-real-ip is absent.
+  const ip = (
+    req.headers["x-real-ip"] ||
+    (req.headers["x-forwarded-for"] || "").toString().split(",")[0]
+  )
     .toString()
-    .split(",")[0]
     .trim() || "unknown";
   const now = Date.now();
   const entry = rateLimitMap.get(ip) || { count: 0, reset: now + RATE_LIMIT_WINDOW_MS };
@@ -249,9 +252,11 @@ Reply directly to this email to respond to ${safeName}.
 `;
 
     await transporter.sendMail({
-      from: `"Guerra Site" <${process.env.PROTON_SMTP_USER}>`,
+      // Object address form: nodemailer encodes the display name safely
+      // (prevents quote-breakout / header manipulation via the name field).
+      from: { name: "Guerra Site", address: process.env.PROTON_SMTP_USER },
       to: process.env.PROTON_SMTP_USER,
-      replyTo: `"${safeName}" <${safeEmail}>`,
+      replyTo: { name: safeName, address: safeEmail },
       subject: `New ${venture} inquiry — ${safeName}`,
       text: textBody,
     });

@@ -1,0 +1,13 @@
+# Secrets / environment — never commit these
+.env
+.env.*
+*.pem
+
+# Dependencies & build output
+node_modules/
+.vercel
+
+# Logs & OS cruft
+*.log
+.DS_Store
+Thumbs.db
